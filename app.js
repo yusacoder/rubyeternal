@@ -6,7 +6,7 @@ async function loadProfile() {
       throw new Error('data.json yüklenemedi.');
     }
 
-    const data = await response.json();
+    const data = window.EternalCMS.applyRuby(await response.json(), await window.EternalCMS.read());
 
     const profile = data.profile;
     const appearance = data.appearance;
@@ -211,3 +211,4 @@ async function loadProfile() {
 }
 
 loadProfile();
+
