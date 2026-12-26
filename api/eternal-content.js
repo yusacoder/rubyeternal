@@ -7,7 +7,7 @@ module.exports = async function handler(req,res) {
   res.setHeader("Content-Type","application/json; charset=utf-8");
   if (req.method !== "GET") {res.setHeader("Allow","GET");return res.status(405).json({error:"Method not allowed"});}
   const controller = new AbortController();
-  const timer = setTimeout(()=>controller.abort(),950);
+  const timer = setTimeout(()=>controller.abort(),5000);
   try {
     const url = new URL("/api/public/site",cms.portal);
     url.searchParams.set("hostname",HOST);

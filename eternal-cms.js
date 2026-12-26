@@ -172,7 +172,7 @@
   }
   async function read() {
     if (typeof location === "undefined" || !["http:","https:"].includes(location.protocol)) return null;
-    var ctrl=new AbortController(),timer=setTimeout(function(){ctrl.abort();},1100);
+    var ctrl=new AbortController(),timer=setTimeout(function(){ctrl.abort();},6000);
     try {
       var r=await fetch("/api/eternal-content",{cache:"no-store",credentials:"omit",redirect:"error",signal:ctrl.signal});
       if (!r.ok) return null;

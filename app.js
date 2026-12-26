@@ -1,4 +1,17 @@
+    const imageURL = (value) => {
+      try {
+        const url = new URL(value, location.href);
+        return ['http:', 'https:'].includes(url.protocol)
+          ? url.href
+          : '';
+      } catch {
+        return '';
+      }
+    };
+
+
 async function loadProfile() {
+  const approved = window.EternalCMS.read(); // Do not delay the original profile.
   try {
     const response = await fetch('./data.json');
 
@@ -6,8 +19,22 @@ async function loadProfile() {
       throw new Error('data.json yüklenemedi.');
     }
 
-    const data = window.EternalCMS.applyRuby(await response.json(), await window.EternalCMS.read());
+    const data = await response.json();
+    renderData(data, true, true);
+    const revision = await approved;
+    if (revision?.overrides.length) {
+      const before = JSON.stringify(data);
+      const oldSocials = JSON.stringify(data.socials);
+      window.EternalCMS.applyRuby(data, revision);
+      if (JSON.stringify(data) !== before) renderData(data, false, JSON.stringify(data.socials) !== oldSocials);
+    }
+  } catch (error) {
+    console.error('Profil yükleme hatası:', error);
+    document.getElementById('errorMessage').hidden = false;
+  }
+}
 
+function renderData(data, initial, updateSocials) {
     const profile = data.profile;
     const appearance = data.appearance;
     const sections = data.sections;
@@ -21,17 +48,6 @@ async function loadProfile() {
 
     const number = (value, fallback) =>
       Number.isFinite(Number(value)) ? Number(value) : fallback;
-
-    const imageURL = (value) => {
-      try {
-        const url = new URL(value, location.href);
-        return ['http:', 'https:'].includes(url.protocol)
-          ? url.href
-          : '';
-      } catch {
-        return '';
-      }
-    };
 
     // APPEARANCE
     const bg = imageURL(appearance.backgroundImage);
@@ -76,7 +92,8 @@ async function loadProfile() {
     document.getElementById('username').textContent = profile.username || '';
 
     const avatar = document.getElementById('avatar');
-    avatar.src = imageURL(profile.avatar);
+    const avatarUrl = imageURL(profile.avatar);
+    if (avatar.getAttribute('src') !== avatarUrl) avatar.src = avatarUrl;
     avatar.alt = profile.name + ' profil fotoğrafı';
 
     document.getElementById('verified').hidden = !profile.verified;
@@ -84,6 +101,12 @@ async function loadProfile() {
     document.getElementById('description').textContent =
       profile.description;
 
+    // Only the published profile and appearance need updating after the initial render.
+    // Leave the existing cards, role badges, company and any active link untouched.
+    if (!initial) {
+      if (updateSocials) renderSocialLinks(data);
+      return;
+    }
     // BADGES
     const badges = document.getElementById('badges');
     badges.replaceChildren();
@@ -165,6 +188,21 @@ async function loadProfile() {
     const companyLink = document.getElementById('companyLink');
     companyLink.href = imageURL(data.company.website);
 
+    renderSocialLinks(data);
+
+    // FOOTER
+    document.getElementById('footerBrand').textContent =
+      data.footer.brand;
+
+    document.getElementById('footerCopyright').textContent =
+      data.footer.copyright;
+
+    document.getElementById('footerCredit').textContent =
+      data.footer.credit;
+
+}
+
+function renderSocialLinks(data) {
     // SOCIALS
     document.getElementById('socialSection').hidden =
       !data.socials.enabled;
@@ -194,20 +232,6 @@ async function loadProfile() {
       socialLinks.appendChild(link);
     });
 
-    // FOOTER
-    document.getElementById('footerBrand').textContent =
-      data.footer.brand;
-
-    document.getElementById('footerCopyright').textContent =
-      data.footer.copyright;
-
-    document.getElementById('footerCredit').textContent =
-      data.footer.credit;
-
-  } catch (error) {
-    console.error('Profil yükleme hatası:', error);
-    document.getElementById('errorMessage').hidden = false;
-  }
 }
 
 loadProfile();
